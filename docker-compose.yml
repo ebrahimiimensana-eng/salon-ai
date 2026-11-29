@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17
+    environment: { POSTGRES_USER: barber, POSTGRES_PASSWORD: barber, POSTGRES_DB: barbershop }
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U barber"], interval: 3s, retries: 20 }
+  api:
+    build: ./backend
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://barber:barber@db:5432/barbershop
+      FRONTEND_URL: http://localhost:3000
+      DEV_RETURN_LINK: "true"   # set to "false" once real email sending exists
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports: ["3000:80"]
+volumes:
+  dbdata:
